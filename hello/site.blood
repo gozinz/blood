@@ -1,0 +1,98 @@
+namespace hello.site
+
+priv const PAGE: str = """
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Halo, Blood!</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: system-ui, sans-serif;
+            background: #f4f7fb;
+            color: #172033;
+        }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+        }
+        main {
+            width: min(36rem, calc(100% - 3rem));
+            box-sizing: border-box;
+            padding: 2.5rem;
+            border: 1px solid #dce3ee;
+            border-radius: 1.25rem;
+            background: white;
+            box-shadow: 0 1rem 3rem #17203312;
+        }
+        .tag {
+            color: #3455db;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        h1 {
+            margin: 0.75rem 0;
+            font-size: clamp(2rem, 8vw, 3.5rem);
+        }
+        p {
+            color: #526078;
+            line-height: 1.7;
+        }
+        .status {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.55rem 0.8rem;
+            border-radius: 999px;
+            background: #e9f8ee;
+            color: #176b35;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="tag">Proyek Blood pertamaku</p>
+        <h1>Halo, Blood!</h1>
+        <p>Halaman ini dikirim oleh server HTTP kecil yang ditulis dengan Blood.</p>
+        <span class="status">Server berjalan di komputer ini</span>
+    </main>
+</body>
+</html>
+"""
+
+priv layer Home: http.App {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        b.add(http.Method.Get, "/", 0u32)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(response) {
+            return response
+        }
+        http.Response.text(200u16, PAGE.clone())
+            .with_content_type("text/html; charset=utf-8")
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host, Home } {
+        std.sys.Stdio.eprintln("Buka http://127.0.0.1:8080/ di browser")
+        http.serve(8080u16)?
+    }
+}
+
+test "home route returns an HTML page" {
+    provide { Home } {
+        let response: http.Response = http.call(http.Method.Get, "/")
+        assert response.status == 200u16
+        assert response.content_type == "text/html; charset=utf-8"
+        let page: str = std.bytes.to_str(response.body.as_bytes())?
+        assert page.contains("<h1>Halo, Blood!</h1>")
+    }
+}
